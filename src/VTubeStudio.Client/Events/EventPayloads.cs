@@ -235,9 +235,10 @@ public sealed record ItemEventPayload : IVTubeStudioEvent<ItemEventPayload>
     public static JsonTypeInfo<ItemEventPayload> JsonTypeInfo =>
         VTubeStudioJsonContext.Default.ItemEventPayload;
 
-    /// <summary>The type of item event (for example added, removed, dropped, or pinned).</summary>
+    /// <summary>What happened to the item.</summary>
     [JsonPropertyName("itemEventType")]
-    public string? ItemEventType { get; init; }
+    [JsonConverter(typeof(TolerantEnumConverter<ItemEventType>))]
+    public ItemEventType ItemEventType { get; init; }
 
     /// <summary>The instance id of the affected item.</summary>
     [JsonPropertyName("itemInstanceID")]
@@ -247,9 +248,51 @@ public sealed record ItemEventPayload : IVTubeStudioEvent<ItemEventPayload>
     [JsonPropertyName("itemFileName")]
     public string? ItemFileName { get; init; }
 
-    /// <summary>The item's position, rotation, and size at the time of the event.</summary>
+    /// <summary>Where the item is, in VTube Studio's scene coordinates.</summary>
     [JsonPropertyName("itemPosition")]
-    public ModelPosition? ItemPosition { get; init; }
+    public ItemPosition? ItemPosition { get; init; }
+}
+
+/// <summary>
+/// What happened to an item, as VTube Studio sends it: <c>ItemEventType</c> in VTube Studio, written by member name.
+/// </summary>
+public enum ItemEventType
+{
+    /// <summary>A type this version of the library does not know.</summary>
+    Unknown,
+
+    /// <summary>The item was added to the scene.</summary>
+    Added,
+
+    /// <summary>The item was removed from the scene.</summary>
+    Removed,
+
+    /// <summary>The item was dropped on the model and is now pinned to it.</summary>
+    DroppedPinned,
+
+    /// <summary>The item was dropped off the model and is now unpinned.</summary>
+    DroppedUnpinned,
+
+    /// <summary>The item was clicked.</summary>
+    Clicked,
+
+    /// <summary>The item was locked.</summary>
+    Locked,
+
+    /// <summary>The item was unlocked.</summary>
+    Unlocked,
+}
+
+/// <summary>An item's position: a Unity <c>Vector2</c> in VTube Studio's scene coordinates.</summary>
+public sealed record ItemPosition
+{
+    /// <summary>Horizontal position.</summary>
+    [JsonPropertyName("x")]
+    public double X { get; init; }
+
+    /// <summary>Vertical position.</summary>
+    [JsonPropertyName("y")]
+    public double Y { get; init; }
 }
 
 /// <summary>Payload of a <c>ModelClickedEvent</c>: fired when the model area is clicked.</summary>
