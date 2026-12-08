@@ -279,8 +279,8 @@ static async Task SwapModelAsync(VTubeStudioClient client, CancellationToken ct)
     }
 
     // Prefer to swap to a model that isn't currently loaded; fall back to any.
-    AvailableModel pick =
-        models.AvailableModels.FirstOrDefault(m => !m.ModelLoaded) ?? models.AvailableModels[0];
+    AvailableModel pick = models.AvailableModels.FirstOrDefault(m => !m.ModelLoaded)
+        ?? models.AvailableModels[0];
 
     AnsiConsole.MarkupLine($"[grey]loading[/] [cyan]{pick.ModelName}[/]...");
     // DX note: VTS has a 2-second cooldown between model loads. The lib surfaces

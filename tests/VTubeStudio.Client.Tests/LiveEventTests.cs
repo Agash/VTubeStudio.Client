@@ -44,30 +44,24 @@ public sealed class LiveEventTests : LiveTestBase
         using CancellationTokenSource cts = new(TimeSpan.FromMinutes(2));
         VTubeStudioClient client = Client;
         {
-            await ExpectApiErrorAsync(
-                151,
-                () => client.LoadModelAsync(new ModelLoadRequest { ModelId = "xyz" }, cts.Token)
+            await ExpectApiErrorAsync(151, () =>
+                client.LoadModelAsync(new ModelLoadRequest { ModelId = "xyz" }, cts.Token)
             );
             CurrentModelResponse current = await client.GetCurrentModelAsync(cts.Token);
-            await ExpectApiErrorAsync(
-                current.ModelLoaded ? 202 : 251,
-                () =>
-                    client.TriggerHotkeyAsync(
-                        new HotkeyTriggerRequest { HotkeyId = "no-such-hotkey" },
-                        cts.Token
-                    )
+            await ExpectApiErrorAsync(current.ModelLoaded ? 202 : 251, () =>
+                client.TriggerHotkeyAsync(
+                    new HotkeyTriggerRequest { HotkeyId = "no-such-hotkey" },
+                    cts.Token
+                )
             );
-            await ExpectApiErrorAsync(
-                401,
-                () =>
-                    client.DeleteParameterAsync(
-                        new ParameterDeletionRequest { ParameterName = "Nope1234" },
-                        cts.Token
-                    )
+            await ExpectApiErrorAsync(401, () =>
+                client.DeleteParameterAsync(
+                    new ParameterDeletionRequest { ParameterName = "Nope1234" },
+                    cts.Token
+                )
             );
-            await ExpectApiErrorAsync(
-                950,
-                () => client.SubscribeAsync("NoSuchEvent", ct: cts.Token)
+            await ExpectApiErrorAsync(950, () =>
+                client.SubscribeAsync("NoSuchEvent", ct: cts.Token)
             );
         }
     }
@@ -649,66 +643,49 @@ public sealed class LiveEventTests : LiveTestBase
         {
             List<string> unavailable = [];
 
-            await AttemptOrSkipAsync(
-                "ArtMeshAtPosition",
-                unavailable,
-                TestContext,
-                async () =>
-                {
-                    ArtMeshAtPositionResponse at = await client.GetArtMeshesAtPositionAsync(
-                        new ArtMeshAtPositionRequest { X = 0, Y = 0 },
-                        cts.Token
-                    );
-                    TestContext.WriteLine($"at-position: hits={at.ArtMeshHitCount}");
-                }
-            );
+            await AttemptOrSkipAsync("ArtMeshAtPosition", unavailable, TestContext, async () =>
+            {
+                ArtMeshAtPositionResponse at = await client.GetArtMeshesAtPositionAsync(
+                    new ArtMeshAtPositionRequest { X = 0, Y = 0 },
+                    cts.Token
+                );
+                TestContext.WriteLine($"at-position: hits={at.ArtMeshHitCount}");
+            });
 
-            await AttemptOrSkipAsync(
-                "ExpressionToggled",
-                unavailable,
-                TestContext,
-                async () =>
-                {
-                    EventSubscriptionResponse sub = await client.SubscribeWithConfigAsync(
-                        VTubeStudioEventNames.ExpressionToggled,
-                        new ExpressionToggledEventConfig(),
-                        VTubeStudioJsonContext.Default.ExpressionToggledEventConfig,
-                        ct: cts.Token
-                    );
-                    TestContext.WriteLine(
-                        $"subscribed: [{string.Join(",", sub.SubscribedEvents)}]"
-                    );
-                    _ = await client.SubscribeAsync(
-                        VTubeStudioEventNames.ExpressionToggled,
-                        subscribe: false,
-                        cts.Token
-                    );
-                }
-            );
+            await AttemptOrSkipAsync("ExpressionToggled", unavailable, TestContext, async () =>
+            {
+                EventSubscriptionResponse sub = await client.SubscribeWithConfigAsync(
+                    VTubeStudioEventNames.ExpressionToggled,
+                    new ExpressionToggledEventConfig(),
+                    VTubeStudioJsonContext.Default.ExpressionToggledEventConfig,
+                    ct: cts.Token
+                );
+                TestContext.WriteLine($"subscribed: [{string.Join(",", sub.SubscribedEvents)}]");
+                _ = await client.SubscribeAsync(
+                    VTubeStudioEventNames.ExpressionToggled,
+                    subscribe: false,
+                    cts.Token
+                );
+            });
 
-            await AttemptOrSkipAsync(
-                "NdiConfig",
-                unavailable,
-                TestContext,
-                async () =>
-                {
-                    NdiConfigResponse ndi = await client.GetNdiConfigAsync(cts.Token);
-                    TestContext.WriteLine($"ndi: active={ndi.NdiActive}");
-                    NdiConfigResponse applied = await client.SetNdiConfigAsync(
-                        new NdiConfigRequest
-                        {
-                            SetNewConfig = true,
-                            NdiActive = ndi.NdiActive,
-                            UseNdi5 = ndi.UseNdi5,
-                            UseCustomResolution = ndi.UseCustomResolution,
-                            CustomWidthNdi = ndi.CustomWidthNdi,
-                            CustomHeightNdi = ndi.CustomHeightNdi,
-                        },
-                        cts.Token
-                    );
-                    Assert.AreEqual(ndi.NdiActive, applied.NdiActive);
-                }
-            );
+            await AttemptOrSkipAsync("NdiConfig", unavailable, TestContext, async () =>
+            {
+                NdiConfigResponse ndi = await client.GetNdiConfigAsync(cts.Token);
+                TestContext.WriteLine($"ndi: active={ndi.NdiActive}");
+                NdiConfigResponse applied = await client.SetNdiConfigAsync(
+                    new NdiConfigRequest
+                    {
+                        SetNewConfig = true,
+                        NdiActive = ndi.NdiActive,
+                        UseNdi5 = ndi.UseNdi5,
+                        UseCustomResolution = ndi.UseCustomResolution,
+                        CustomWidthNdi = ndi.CustomWidthNdi,
+                        CustomHeightNdi = ndi.CustomHeightNdi,
+                    },
+                    cts.Token
+                );
+                Assert.AreEqual(ndi.NdiActive, applied.NdiActive);
+            });
 
             if (unavailable.Count > 0)
             {
