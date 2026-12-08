@@ -56,15 +56,12 @@ public sealed class VTubeStudioEventHub
     )
         where TPayload : class
     {
-        TypedHandler typed = new(
-            eventName,
-            data =>
-            {
-                TPayload? payload = data.Deserialize(typeInfo);
-                if (payload is not null)
-                    handler(payload);
-            }
-        );
+        TypedHandler typed = new(eventName, data =>
+        {
+            TPayload? payload = data.Deserialize(typeInfo);
+            if (payload is not null)
+                handler(payload);
+        });
 
         List<TypedHandler> bucket = _handlers.GetOrAdd(eventName, _ => []);
         lock (bucket)
