@@ -5,7 +5,7 @@
 [![Build](https://github.com/Agash/VTubeStudio.Client/actions/workflows/build.yml/badge.svg)](https://github.com/Agash/VTubeStudio.Client/actions/workflows/build.yml)
 [![License](https://img.shields.io/github/license/Agash/VTubeStudio.Client.svg)](LICENSE.txt)
 
-Modern .NET 10 / C# 14 client library for the [VTube Studio Public API](https://github.com/DenchiSoft/VTubeStudio). AOT-friendly, `System.Text.Json` source-generated, fully typed.
+Modern .NET 11 / C# 15 client library for the [VTube Studio Public API](https://github.com/DenchiSoft/VTubeStudio). AOT-friendly, `System.Text.Json` source-generated, fully typed.
 
 ## Install
 
