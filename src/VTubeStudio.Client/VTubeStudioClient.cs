@@ -47,6 +47,7 @@ public sealed partial class VTubeStudioClient : IAsyncDisposable
     private CancellationTokenSource? _loopCts;
     private Task? _receiveLoop;
     private long _requestCounter;
+    private volatile bool _closed;
     private bool _disposed;
 
     /// <summary>Creates a client with the given options and optional logger.</summary>
@@ -96,6 +97,7 @@ public sealed partial class VTubeStudioClient : IAsyncDisposable
 
         _ws = new ClientWebSocket();
         await _ws.ConnectAsync(_options.Endpoint, ct).ConfigureAwait(false);
+        _closed = false;
         _loopCts = new CancellationTokenSource();
         _receiveLoop = Task.Run(() => ReceiveLoopAsync(_loopCts.Token), CancellationToken.None);
         LogConnected(_logger, _options.Endpoint);
@@ -908,25 +910,34 @@ public sealed partial class VTubeStudioClient : IAsyncDisposable
             );
         }
 
-        VTubeStudioEnvelope envelope = new()
-        {
-            MessageType = messageType,
-            RequestId = requestId,
-            Data = data,
-        };
-        string json = JsonSerializer.Serialize(
-            envelope,
-            VTubeStudioJsonContext.Default.VTubeStudioEnvelope
-        );
-        byte[] buffer = Encoding.UTF8.GetBytes(json);
-
-        await _ws.SendAsync(buffer, WebSocketMessageType.Text, endOfMessage: true, ct)
-            .ConfigureAwait(false);
-
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutCts.CancelAfter(timeout);
         try
         {
+            // The receive loop fails the requests it finds when it ends; one added after that would wait for its timeout.
+            if (_closed)
+            {
+                throw new VTubeStudioDisconnectedException();
+            }
+
+            VTubeStudioEnvelope envelope = new()
+            {
+                MessageType = messageType,
+                RequestId = requestId,
+                Data = data,
+            };
+            string json = JsonSerializer.Serialize(
+                envelope,
+                VTubeStudioJsonContext.Default.VTubeStudioEnvelope
+            );
+            await _ws.SendAsync(
+                    Encoding.UTF8.GetBytes(json),
+                    WebSocketMessageType.Text,
+                    endOfMessage: true,
+                    ct
+                )
+                .ConfigureAwait(false);
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(timeout);
             using (
                 timeoutCts.Token.Register(
                     static state =>
@@ -996,7 +1007,17 @@ public sealed partial class VTubeStudioClient : IAsyncDisposable
         }
         finally
         {
+            FailPending();
             Disconnected?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void FailPending()
+    {
+        _closed = true;
+        foreach (TaskCompletionSource<VTubeStudioEnvelope> waiting in _pending.Values)
+        {
+            _ = waiting.TrySetException(new VTubeStudioDisconnectedException());
         }
     }
 
