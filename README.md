@@ -5,103 +5,161 @@
 [![Build](https://github.com/Agash/VTubeStudio.Client/actions/workflows/build.yml/badge.svg)](https://github.com/Agash/VTubeStudio.Client/actions/workflows/build.yml)
 [![License](https://img.shields.io/github/license/Agash/VTubeStudio.Client.svg)](LICENSE.txt)
 
-Modern .NET 11 / C# 15 client library for the [VTube Studio Public API](https://github.com/DenchiSoft/VTubeStudio). AOT-friendly, `System.Text.Json` source-generated, fully typed.
-
-## Install
+A .NET client for the [plugin API of VTube Studio](https://github.com/DenchiSoft/VTubeStudio). It has every request and
+event of the documentation, typed, and finds running VTube Studios in the local network. It works with Native AOT and
+trimming, and runs on .NET 10 and .NET 11.
 
 ```bash
 dotnet add package VTubeStudio.Client
-dotnet add package VTubeStudio.Client.DependencyInjection   # optional, only if you use Microsoft.Extensions.DependencyInjection
 ```
 
-## Packages
+## Connect and sign in
 
-| Package | Purpose |
-|---|---|
-| `VTubeStudio.Client` | Core WebSocket client, typed message records, typed event hub |
-| `VTubeStudio.Client.DependencyInjection` | `AddVTubeStudioClient(...)` for `Microsoft.Extensions.DependencyInjection` |
-
-## Quick start
+The user turns the plugin API on in VTube Studio's settings and allows each plugin once. `SignInAsync` returns the token
+to keep; with it, VTube Studio does not ask again.
 
 ```csharp
 using VTubeStudio.Client;
 using VTubeStudio.Client.Events;
 using VTubeStudio.Client.Messages;
 
-await using var client = new VTubeStudioClient(new VTubeStudioClientOptions
+await using VTubeStudioClient vts = new(new() { PluginName = "My Plugin", PluginDeveloper = "Me" });
+await vts.ConnectAsync();
+
+string? kept = File.Exists("token.txt") ? File.ReadAllText("token.txt") : null;
+string token = await vts.SignInAsync(kept);
+File.WriteAllText("token.txt", token);
+
+foreach (Hotkey hotkey in await vts.GetHotkeysAsync())
 {
-    PluginName = "MyPlugin",
-    PluginDeveloper = "Me",
-});
-
-await client.ConnectAsync();
-
-// First run: VTube Studio prompts the user to approve. On approval the token
-// is returned; persist it so subsequent runs re-authenticate silently. If the
-// stored token is later invalidated, the client re-requests automatically.
-string token = await client.RequestAndAuthenticateAsync(existingToken: null);
-// persist `token` to your secret store
-
-// Resource discovery
-HotkeysInCurrentModelResponse hotkeys = await client.GetHotkeysAsync();
-foreach (AvailableHotkey hk in hotkeys.AvailableHotkeys)
-{
-    Console.WriteLine($"{hk.HotkeyId}  {hk.Name}  ({hk.Type})");
+    Console.WriteLine($"{hotkey.Name}: {hotkey.Type}");
 }
 
-// Trigger by id
-await client.TriggerHotkeyAsync(new HotkeyTriggerRequest { HotkeyId = hotkeys.AvailableHotkeys[0].HotkeyId });
-
-// Subscribe to typed events. No JsonTypeInfo or event-name string needed;
-// every payload type carries both via IVTubeStudioEvent<TSelf>.
-client.Events.On<HotkeyTriggeredEventPayload>(
-    e => Console.WriteLine($"hotkey {e.HotkeyName} triggered (by API: {e.HotkeyTriggeredByApi})"));
-await client.SubscribeAsync<HotkeyTriggeredEventPayload>();
-
-await Task.Delay(Timeout.InfiniteTimeSpan);
+await vts.TriggerHotkeyAsync("My hotkey");
 ```
 
-## With dependency injection
+VTube Studio usually listens on port 8001. When the user chose another, `VTubeStudioDiscovery` finds it:
 
 ```csharp
-var builder = Host.CreateApplicationBuilder(args);
-builder.Services.AddVTubeStudioClient(opt =>
-{
-    opt.PluginName = "MyPlugin";
-    opt.PluginDeveloper = "Me";
-});
-var host = builder.Build();
-
-var vts = host.Services.GetRequiredService<VTubeStudioClient>();
-await vts.ConnectAsync();
+IReadOnlyList<VTubeStudioInstance> running = await new VTubeStudioDiscovery().GetRunningAsync();
+Uri? endpoint = running.FirstOrDefault(instance => instance.IsApiActive)?.Endpoint;
 ```
 
-## What's covered
+## Requests
 
-- Session / state: `APIStateRequest`, `StatisticsRequest`, `FaceFoundRequest`, `VTSFolderInfoRequest`
-- Authentication: full token-request + session-authenticate two-step flow handled by one method, plus permission query/request
-- Models: current model, available models, load, move, physics get/set
-- Hotkeys: list, trigger by id (with item-instance scoping)
-- Expressions: state (with details), activate / deactivate
-- Parameters: input + Live2D parameter lists, value query, custom-parameter create/delete, custom-parameter injection
-- ArtMesh: list (with groups), color tint, at-position query, user selection
-- Scene: lighting overlay info, NDI config, post-processing list/update
-- Items: list, load (incl. custom image data), unload, animation control, move, sort, pin
-- Events: subscribe / unsubscribe (+all) with typed config records, typed event hub via `IVTubeStudioEvent<TSelf>`
+Every request is a record that knows its answer. Common ones have a short form as a method of the client, all of them go
+through `SendAsync`:
+
+```csharp
+CurrentModelResponse model = await vts.GetCurrentModelAsync();
+Console.WriteLine($"{model.ModelName} is at {model.ModelPosition.PositionX}.");
+
+await vts.SendAsync(new MoveModelRequest { Duration = TimeSpan.FromSeconds(0.5), PositionX = 0.25 });
+
+await vts.SendAsync(
+    new ItemLoadRequest { FileName = "akari_fly (@walfieee)", UnloadWhenPluginDisconnects = true }
+);
+```
+
+What `null` stands for is on each property: mostly to keep things as they are.
+
+VTube Studio holds a tracking parameter for about a second after its value was sent, so send it again and again:
+
+```csharp
+await vts.InjectParametersAsync([new() { Id = "FaceAngleX", Value = 12.3 }]);
+```
+
+## Visual effects
+
+Every setting has a name, its limits and its default:
+
+```csharp
+using System.Drawing;
+using VTubeStudio.Client.Effects;
+
+await vts.SetVisualEffectsAsync(
+    [BloomEffect.Strength.To(0.5), BloomEffect.MainColorTint.To(Color.Orange)],
+    fadeTime: TimeSpan.FromSeconds(1)
+);
+await vts.TurnOffVisualEffectsAsync();
+```
+
+## Events
+
+A handler is called for each event until its subscription is disposed or the connection ends:
+
+```csharp
+await using IAsyncDisposable subscription = await vts.SubscribeAsync<ItemEvent>(item =>
+    Console.WriteLine($"{item.ItemFileName}: {item.ItemEventType}")
+);
+```
+
+`WatchAsync` gives them one after the other instead, and ends with the connection. Some events have a configuration:
+
+```csharp
+await foreach (
+    HotkeyTriggeredEvent hotkey in vts.WatchAsync(
+        new HotkeyTriggeredEventConfig { IgnoreHotkeysTriggeredByApi = true }
+    )
+)
+{
+    Console.WriteLine($"The user pressed {hotkey.HotkeyName}.");
+}
+```
+
+The client does not connect again by itself: `Disconnected` tells when the connection ended. Connect, sign in and
+subscribe again then.
+
+## Errors
+
+Every failure is a `VTubeStudioException`. A `VTubeStudioApiException` is a refusal and says why, a
+`VTubeStudioDisconnectedException` means that there is no connection.
+
+```csharp
+try
+{
+    await vts.LoadModelAsync("an id");
+}
+catch (VTubeStudioApiException ex) when (ex.ErrorId is VTubeStudioErrorId.ModelLoadCooldownNotOver)
+{
+    Console.WriteLine("VTube Studio loads one model every two seconds.");
+}
+```
+
+## Messages the client does not have
+
+Derive from `VTubeStudioRequest<TSelf, TResponse>` for a request of a newer VTube Studio, and implement
+`IVTubeStudioEvent<TSelf>` for an event. Both take their JSON from your own source-generated context.
+
+## Dependency injection
+
+```bash
+dotnet add package VTubeStudio.Client.DependencyInjection
+```
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using VTubeStudio.Client.DependencyInjection;
+
+ServiceCollection services = new();
+services.AddVTubeStudioClient(options =>
+{
+    options.PluginName = "My Plugin";
+    options.PluginDeveloper = "Me";
+});
+```
 
 ## Sample
 
-[`samples/VTubeStudio.Client.Sample/`](samples/VTubeStudio.Client.Sample) is an interactive Spectre.Console app that exercises the public surface: connect, authenticate, model swap, hotkey trigger, expression cycle, item load with move/pin/unload, ArtMesh tint cycle and user selection, model orbit, custom parameter lifecycle (create, feed, delete), custom parameter injection, permissions, physics and post-processing reads, test-event ticks, live event tailing.
-
-```bash
-cd samples/VTubeStudio.Client.Sample
-dotnet run
-```
+[`samples/VTubeStudio.Client.Sample`](samples/VTubeStudio.Client.Sample) finds VTube Studio, lists what it has and prints
+its events.
 
 ## Contributing
 
-See [CONTRIBUTING.md](.github/CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md). The error ids, hotkey actions and visual effects are generated from
+[VTube Studio's own files](eng/vtubestudio); `dotnet run eng/generate.cs -- --update` takes over the newest ones.
 
 ## License
 
-MIT, see [LICENSE.txt](LICENSE.txt).
+MIT, see [LICENSE.txt](LICENSE.txt). The files in `eng/vtubestudio` are DenchiSoft's, under
+[their MIT license](eng/vtubestudio/LICENSE).

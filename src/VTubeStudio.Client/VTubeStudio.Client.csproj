@@ -1,30 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
-    <IsTrimmable>true</IsTrimmable>
     <PackageId>VTubeStudio.Client</PackageId>
     <Title>VTubeStudio.Client</Title>
-    <Description>Modern .NET 10 / C# 14 client library for the VTube Studio WebSocket API. AOT-friendly, System.Text.Json source-generated, fully typed.</Description>
-    <PackageTags>vtubestudio;vtuber;live2d;client;websocket;stj</PackageTags>
-    <MinVerTagPrefix>v</MinVerTagPrefix>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <!-- Generate XML docs so the published package ships IntelliSense. Set here (csproj .props phase)
-         rather than in Directory.Build.targets: the SDK reads GenerateDocumentationFile to compute
-         DocumentationFile and the csc /doc switch before Directory.Build.targets is imported, so
-         setting it there is too late and silently produces no docs / no CS1591 enforcement. -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Typed client for the plugin API of VTube Studio: models, hotkeys, expressions, parameters, items, visual effects, events and discovery. Native AOT and trimming compatible.</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="MinVer" PrivateAssets="all" />
-    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="VTubeStudio.Client.Tests" />
   </ItemGroup>
 </Project>

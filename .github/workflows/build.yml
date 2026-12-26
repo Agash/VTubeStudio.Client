@@ -50,6 +50,9 @@ jobs:
         dotnet tool restore
         dotnet csharpier check .
 
+    - name: Check the generated code
+      run: dotnet run eng/generate.cs -- --check
+
     - name: Build solution
       run: dotnet build VTubeStudio.Client.slnx --configuration Release --no-restore
 

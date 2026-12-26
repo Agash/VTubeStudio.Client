@@ -1,31 +1,31 @@
 namespace VTubeStudio.Client;
 
-/// <summary>Configuration for a <see cref="VTubeStudioClient"/> instance.</summary>
-/// <remarks>
-/// Properties use <c>set</c> rather than <c>init</c> so that the options pattern's
-/// <c>Action&lt;T&gt;</c> configurator can mutate the default instance. The client's
-/// constructor validates non-empty <see cref="PluginName"/> and <see cref="PluginDeveloper"/>.
-/// </remarks>
+/// <summary>Where VTube Studio listens, and the plugin to sign in as.</summary>
 public sealed class VTubeStudioClientOptions
 {
-    /// <summary>WebSocket endpoint. Defaults to <see cref="VTubeStudioApi.DefaultEndpoint"/>.</summary>
-    public Uri Endpoint { get; set; } = VTubeStudioApi.DefaultEndpoint;
+    /// <summary>
+    /// Gets or sets the address of the API. The port is in VTube Studio's settings. <see cref="VTubeStudioDiscovery"/>
+    /// finds it.
+    /// </summary>
+    public Uri Endpoint { get; set; } = new("ws://localhost:8001");
 
-    /// <summary>Plugin name surfaced in the VTube Studio approval dialog and required for authentication.</summary>
+    /// <summary>Gets or sets the plugin's name, which the user sees: 3 to 32 characters.</summary>
     public string PluginName { get; set; } = string.Empty;
 
-    /// <summary>Plugin developer name surfaced in the approval dialog and required for authentication.</summary>
+    /// <summary>Gets or sets the name of the plugin's developer, which the user sees: 3 to 32 characters.</summary>
     public string PluginDeveloper { get; set; } = string.Empty;
 
-    /// <summary>Optional 128×128 PNG icon (base64-encoded, no <c>data:</c> prefix) shown in the approval dialog.</summary>
-    public string? PluginIcon { get; set; }
+    /// <summary>
+    /// Gets or sets the plugin's icon, which the user sees: a PNG or JPG image of 128 x 128 pixels, or null for none.
+    /// </summary>
+    public ReadOnlyMemory<byte>? PluginIcon { get; set; }
 
-    /// <summary>How long to wait for each request's response before timing out.</summary>
+    /// <summary>
+    /// Gets or sets how long a request waits for its answer. Requests VTube Studio asks the user about wait as long as the
+    /// user takes.
+    /// </summary>
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>How long to wait for the user to approve the auth-token prompt in VTube Studio.</summary>
-    public TimeSpan AuthApprovalTimeout { get; set; } = TimeSpan.FromMinutes(2);
-
-    /// <summary>Buffer size for the receive loop (bytes). Increase for very large responses.</summary>
-    public int ReceiveBufferSize { get; set; } = 16 * 1024;
+    /// <summary>Gets or sets the clock the timeouts run on.</summary>
+    public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 }

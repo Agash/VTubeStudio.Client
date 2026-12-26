@@ -10,25 +10,29 @@
       Condition="'$(TargetFramework)' != '' and $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"
       >11.0.1</DotNetPackageVersion>
   </PropertyGroup>
-  <!-- These settings are intentionally in Directory.Build.targets, not .props: $(IsPackable)
-       is assigned inside each csproj body, which is evaluated AFTER Directory.Build.props but
-       BEFORE Directory.Build.targets. Keying them off $(IsPackable) in .props silently no-ops
-       (the value is empty there), which previously left XML docs disabled on the published
-       packages and CS1591 unenforced. -->
-  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <!-- Treat missing XML docs (CS1591) as errors on packable projects so the published surface is fully documented. -->
-    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+  <PropertyGroup Condition="'$(TargetFramework)' != '' and $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+    <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>
-
-  <!-- Every packable project ships the repo README, so each csproj doesn't repeat itself. -->
+  <!-- Runs after individual .csproj files, so $(IsPackable) is already set. -->
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <None
       Include="$(MSBuildThisFileDirectory)README.md"
       Pack="true"
-      PackagePath="\"
+      PackagePath="/"
+      Link="README.md"
       Visible="false"
     />
+    <None
+      Include="$(MSBuildThisFileDirectory)LICENSE.txt"
+      Pack="true"
+      PackagePath=""
+      Visible="false"
+    />
+  </ItemGroup>
+
+  <!-- What the compiler and the JSON source generator write differs between the frameworks: .NET 11 needs no async
+       state machines, and each generator names its own version. Neither is part of the API. -->
+  <ItemGroup>
+    <ApiCompatExcludeAttributesFile Include="$(MSBuildThisFileDirectory)PackageValidation.ExcludedAttributes.txt" />
   </ItemGroup>
 </Project>

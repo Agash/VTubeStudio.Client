@@ -3,38 +3,20 @@ using VTubeStudio.Client.DependencyInjection;
 
 namespace VTubeStudio.Client.Tests;
 
-/// <summary>
-/// Tests for the dependency injection hookup.
-/// </summary>
 [TestClass]
 public sealed class DependencyInjectionTests
 {
     [TestMethod]
-    public void AddClient_ValidatesArguments()
+    public async Task AddVTubeStudioClient_Twice_GivesOneClientAsync()
     {
-        ServiceCollection services = new();
-        Assert.ThrowsExactly<ArgumentNullException>(() =>
-            VTubeStudioServiceCollectionExtensions.AddVTubeStudioClient(null!, _ => { })
+        await using ServiceProvider services = new ServiceCollection()
+            .AddVTubeStudioClient(options => options.PluginName = "My Plugin")
+            .AddVTubeStudioClient(options => options.PluginDeveloper = "Someone")
+            .BuildServiceProvider();
+
+        Assert.AreSame(
+            services.GetRequiredService<VTubeStudioClient>(),
+            services.GetRequiredService<VTubeStudioClient>()
         );
-        Assert.ThrowsExactly<ArgumentNullException>(() => services.AddVTubeStudioClient(null!));
-    }
-
-    [TestMethod]
-    public async Task AddClient_RegistersSingletonClient()
-    {
-        ServiceCollection services = new();
-        _ = services.AddVTubeStudioClient(options =>
-        {
-            options.PluginName = "Plugin";
-            options.PluginDeveloper = "Dev";
-        });
-
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        VTubeStudioClient first = provider.GetRequiredService<VTubeStudioClient>();
-        VTubeStudioClient second = provider.GetRequiredService<VTubeStudioClient>();
-
-        Assert.AreSame(first, second);
-        Assert.IsFalse(first.IsConnected);
-        await first.DisposeAsync();
     }
 }
