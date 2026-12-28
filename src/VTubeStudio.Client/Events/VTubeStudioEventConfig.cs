@@ -3,6 +3,16 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace VTubeStudio.Client.Events;
 
+/// <summary>Configures an event.</summary>
+/// <typeparam name="TEvent">The event.</typeparam>
+public abstract record VTubeStudioEventConfig<TEvent>
+    where TEvent : IVTubeStudioEvent<TEvent>
+{
+    private protected VTubeStudioEventConfig() { }
+
+    internal abstract void Write(Utf8JsonWriter writer);
+}
+
 /// <summary>The base of every configuration of an event.</summary>
 /// <typeparam name="TSelf">The configuration itself. Its public properties are the fields VTube Studio reads.</typeparam>
 /// <typeparam name="TEvent">The event.</typeparam>
