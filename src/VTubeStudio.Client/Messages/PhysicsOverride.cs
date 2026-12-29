@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using VTubeStudio.Client.Serialization;
 
 namespace VTubeStudio.Client.Messages;
 
@@ -14,7 +13,6 @@ public sealed record PhysicsOverride
     public required double Value { get; init; }
 
     /// <summary>Gets how long it lasts: half a second to 5 seconds. Send it again to go on.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     [JsonPropertyName("overrideSeconds")]
     public TimeSpan Duration { get; init; } = TimeSpan.FromSeconds(5);
 

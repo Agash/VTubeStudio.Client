@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using VTubeStudio.Client.Serialization;
 
 namespace VTubeStudio.Client.Messages;
@@ -20,6 +19,5 @@ public sealed record ExpressionActivationRequest()
     /// <summary>
     /// Gets how long it fades in, up to 2 seconds, or null for a quarter of a second. It fades out in the same time.
     /// </summary>
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan? FadeTime { get; init; }
 }

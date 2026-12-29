@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace VTubeStudio.Client.Serialization;
 
+/// <summary>Reads and writes a duration in seconds, which VTube Studio uses unless a property says otherwise.</summary>
 internal sealed class SecondsConverter : JsonConverter<TimeSpan>
 {
     public override TimeSpan Read(

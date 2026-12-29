@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using VTubeStudio.Client.Serialization;
 
 namespace VTubeStudio.Client.Messages;
 
@@ -11,7 +10,6 @@ public sealed record ItemMove
     public required string ItemInstanceId { get; init; }
 
     /// <summary>Gets how long the move takes, up to 30 seconds. Zero, the default, moves at once.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     [JsonPropertyName("timeInSeconds")]
     public TimeSpan Duration { get; init; }
 

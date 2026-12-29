@@ -12,7 +12,6 @@ public sealed record MoveModelRequest()
     )
 {
     /// <summary>Gets how long the move takes, up to 2 seconds. Zero, the default, moves at once.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     [JsonPropertyName("timeInSeconds")]
     public TimeSpan Duration { get; init; }
 

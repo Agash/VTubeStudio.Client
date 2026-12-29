@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using VTubeStudio.Client.Serialization;
 
 namespace VTubeStudio.Client.Messages;
 
@@ -23,12 +22,10 @@ public sealed record ExpressionInfo
     public bool AutoDeactivates { get; init; }
 
     /// <summary>Gets how long it stays on when it goes off by itself.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     [JsonPropertyName("secondsRemaining")]
     public TimeSpan TimeRemaining { get; init; }
 
     /// <summary>Gets how long ago it was last on.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     [JsonPropertyName("secondsSinceLastActive")]
     public TimeSpan TimeSinceLastActive { get; init; }
 

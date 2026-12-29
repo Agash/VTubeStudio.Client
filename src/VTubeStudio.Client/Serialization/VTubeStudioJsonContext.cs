@@ -24,6 +24,7 @@ namespace VTubeStudio.Client.Serialization;
         typeof(LenientEnumConverter<PinSize>),
         typeof(LenientEnumConverter<PostProcessingSettingType>),
         typeof(LenientEnumConverter<VisualEffect>),
+        typeof(SecondsConverter),
     ],
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     NumberHandling = JsonNumberHandling.Strict,

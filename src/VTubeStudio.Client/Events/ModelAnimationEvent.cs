@@ -18,7 +18,6 @@ public sealed record ModelAnimationEvent : IVTubeStudioEvent<ModelAnimationEvent
     public AnimationEventType AnimationEventType { get; init; }
 
     /// <summary>Gets where in the animation it happened.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan AnimationEventTime { get; init; }
 
     /// <summary>Gets the text of the event its maker put in it.</summary>
@@ -28,7 +27,6 @@ public sealed record ModelAnimationEvent : IVTubeStudioEvent<ModelAnimationEvent
     public string AnimationName { get; init; } = string.Empty;
 
     /// <summary>Gets how long the animation is.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan AnimationLength { get; init; }
 
     /// <summary>Gets a value indicating whether it is an idle animation, which starts over and over.</summary>

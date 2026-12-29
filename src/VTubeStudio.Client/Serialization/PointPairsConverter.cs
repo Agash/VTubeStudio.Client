@@ -4,9 +4,10 @@ using VTubeStudio.Client.Messages;
 
 namespace VTubeStudio.Client.Serialization;
 
-/// <summary>Reads points that are sent as one list of numbers: x, y, x, y.</summary>
-internal sealed class PointPairsConverter : JsonConverter<IReadOnlyList<ScenePoint>>
+/// <summary>Reads and writes points that are sent as one list of numbers: x, y, x, y.</summary>
+public sealed class PointPairsConverter : JsonConverter<IReadOnlyList<ScenePoint>>
 {
+    /// <inheritdoc/>
     public override IReadOnlyList<ScenePoint> Read(
         ref Utf8JsonReader reader,
         Type typeToConvert,
@@ -33,12 +34,15 @@ internal sealed class PointPairsConverter : JsonConverter<IReadOnlyList<ScenePoi
         return points;
     }
 
+    /// <inheritdoc/>
     public override void Write(
         Utf8JsonWriter writer,
         IReadOnlyList<ScenePoint> value,
         JsonSerializerOptions options
     )
     {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(value);
         writer.WriteStartArray();
         foreach (ScenePoint point in value)
         {

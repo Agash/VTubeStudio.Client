@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using VTubeStudio.Client.Serialization;
 
 namespace VTubeStudio.Client.Messages;
@@ -19,6 +18,5 @@ public sealed record ArtMeshAtPositionRequest()
     public double Y { get; init; }
 
     /// <summary>Gets how long a dot shows the position, up to 5 seconds. Zero, the default, shows none.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan Visualize { get; init; }
 }

@@ -22,7 +22,6 @@ public sealed record PostProcessingUpdateRequest()
     public string? PresetToSet { get; init; }
 
     /// <summary>Gets how long the change takes, up to 2 seconds. Zero, the default, changes at once.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     [JsonPropertyName("postProcessingFadeTime")]
     public TimeSpan FadeTime { get; init; }
 

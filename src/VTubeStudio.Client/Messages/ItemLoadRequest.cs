@@ -30,7 +30,6 @@ public sealed record ItemLoadRequest()
     public double? Rotation { get; init; }
 
     /// <summary>Gets how long it fades in and out, up to 2 seconds, or null for half a second.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan? FadeTime { get; init; }
 
     /// <summary>Gets its place in the order, or null for the first free one.</summary>
@@ -72,7 +71,6 @@ public sealed record ItemLoadRequest()
     public bool? CustomDataSkipAskingUserIfWhitelisted { get; init; }
 
     /// <summary>Gets how long the user is asked, or null to wait for them.</summary>
-    [JsonConverter(typeof(SecondsConverter))]
     public TimeSpan? CustomDataAskTimer { get; init; }
 
     /// <inheritdoc/>
