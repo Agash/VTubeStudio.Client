@@ -21,9 +21,9 @@ internal readonly record struct Envelope(
     public static Envelope Read(ReadOnlyMemory<byte> message)
     {
         Utf8JsonReader reader = new(message.Span);
-        string type = string.Empty;
-        string id = string.Empty;
-        ReadOnlyMemory<byte> data = "{}"u8.ToArray();
+        string? type = null;
+        string? id = null;
+        ReadOnlyMemory<byte>? data = null;
         if (!reader.Read() || reader.TokenType is not JsonTokenType.StartObject)
         {
             throw new JsonException("The message is not an object.");
@@ -33,14 +33,19 @@ internal readonly record struct Envelope(
         {
             if (reader.ValueTextEquals("messageType"u8))
             {
-                type = Text(ref reader);
+                type = type is null ? Text(ref reader) : throw Twice();
             }
             else if (reader.ValueTextEquals("requestID"u8))
             {
-                id = Text(ref reader);
+                id = id is null ? Text(ref reader) : throw Twice();
             }
             else if (reader.ValueTextEquals("data"u8))
             {
+                if (data is not null)
+                {
+                    throw Twice();
+                }
+
                 _ = reader.Read();
                 int start = (int)reader.TokenStartIndex;
                 reader.Skip();
@@ -52,7 +57,7 @@ internal readonly record struct Envelope(
             }
         }
 
-        return new(type, id, data);
+        return new(type ?? string.Empty, id ?? string.Empty, data ?? "{}"u8.ToArray());
     }
 
     /// <summary>Writes a request.</summary>
@@ -80,6 +85,8 @@ internal readonly record struct Envelope(
 
         return message.WrittenMemory;
     }
+
+    private static JsonException Twice() => new("A key is in the message twice.");
 
     private static string Text(ref Utf8JsonReader reader) =>
         reader.Read() && reader.TokenType is JsonTokenType.String

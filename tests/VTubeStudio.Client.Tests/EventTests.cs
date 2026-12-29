@@ -47,6 +47,44 @@ public sealed class EventTests(TestContext testContext)
 
     [TestMethod]
     [Timeout(30_000, CooperativeCancellation = true)]
+    [DataRow(
+        """{"messageType":"ExpressionToggledEvent","requestID":"e","data":{"expressionName":"a"},"data":{"expressionName":"b"}}"""
+    )]
+    [DataRow(
+        """{"messageType":"TestEvent","messageType":"ExpressionToggledEvent","requestID":"e","data":{"expressionName":"a"}}"""
+    )]
+    [DataRow(
+        """{"messageType":"ExpressionToggledEvent","requestID":"e","requestID":"f","data":{"expressionName":"a"}}"""
+    )]
+    [DataRow(
+        """{"messageType":"ExpressionToggledEvent","requestID":"e","data":{"expressionName":"a","expressionName":"b"}}"""
+    )]
+    public async Task Event_WithAKeyTwice_IsLeftOutAsync(string message)
+    {
+        await using FakeVTubeStudio app = await FakeVTubeStudio.StartAsync(Ct);
+        await using VTubeStudioClient client = await app.ConnectAsync(Ct);
+        WebSocket socket = await app.SocketAsync(Ct);
+        List<string> seen = [];
+        await using IAsyncDisposable subscription =
+            await client.SubscribeAsync<ExpressionToggledEvent>(
+                happened => seen.Add(happened.ExpressionName),
+                ct: Ct
+            );
+
+        await FakeVTubeStudio.SendAsync(socket, message, Ct);
+        await FakeVTubeStudio.PublishAsync(
+            socket,
+            "ExpressionToggledEvent",
+            """{"expressionName":"cry"}""",
+            Ct
+        );
+        _ = await client.GetStatisticsAsync(Ct);
+
+        Assert.AreSequenceEqual<string>(["cry"], seen);
+    }
+
+    [TestMethod]
+    [Timeout(30_000, CooperativeCancellation = true)]
     public async Task SubscribeAsync_Refused_LeavesNoHandlerAsync()
     {
         await using FakeVTubeStudio app = await FakeVTubeStudio.StartAsync(Ct);

@@ -62,10 +62,12 @@ public sealed class ConnectionTests(TestContext testContext)
 
     [TestMethod]
     [Timeout(30_000, CooperativeCancellation = true)]
-    public async Task SendAsync_AnswerInUnknownForm_ThrowsAsync()
+    [DataRow("""{"found":"perhaps"}""")]
+    [DataRow("""{"found":true,"found":false}""")]
+    public async Task SendAsync_AnswerInUnknownForm_ThrowsAsync(string answer)
     {
         await using FakeVTubeStudio app = await FakeVTubeStudio.StartAsync(Ct);
-        _ = app.Answers("FaceFoundRequest", """{"found":"perhaps"}""");
+        _ = app.Answers("FaceFoundRequest", answer);
         await using VTubeStudioClient client = await app.ConnectAsync(Ct);
 
         _ = await Assert.ThrowsExactlyAsync<VTubeStudioException>(() =>
